@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,6 +24,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import space.cosmocats.marketplace.shared.domain.BusinessRuleViolationException;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
+import space.cosmocats.marketplace.shared.integration.ExternalServiceException;
 import space.cosmocats.marketplace.shared.paging.InvalidPageSpecException;
 
 /**
@@ -34,6 +36,7 @@ import space.cosmocats.marketplace.shared.paging.InvalidPageSpecException;
  * 400 malformed-request  - body missing or not JSON
  * 404 not-found          - {@link ResourceNotFoundException}
  * 422 business-rule      - {@link BusinessRuleViolationException} ("rule" names the broken rule)
+ * 502 external-service   - {@link ExternalServiceException}; the cause is logged, not returned
  * 500 internal-error     - anything else; logged, never shown to the client
  * </pre>
  */
@@ -82,6 +85,13 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = validationProblem(List.of(InvalidParam.inQuery(ex.getParameterName(), "is required")));
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         log.debug("Unreadable request body: {}", ex.getMessage());
@@ -106,6 +116,15 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule",
                 "Business rule violated", ex.getMessage());
         problem.setProperty("rule", ex.rule().code());
+        return problem;
+    }
+
+    @ExceptionHandler(ExternalServiceException.class)
+    ProblemDetail onExternalService(ExternalServiceException ex) {
+        log.warn("External service '{}' failed: {}", ex.service(), ex.getMessage(), ex.getCause());
+        ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "external-service", "External service unavailable",
+                "A service we depend on did not answer properly. Please try again later.");
+        problem.setProperty("service", ex.service());
         return problem;
     }
 

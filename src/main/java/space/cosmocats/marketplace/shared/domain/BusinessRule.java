@@ -8,6 +8,7 @@ public enum BusinessRule {
     AMOUNT_NOT_NEGATIVE("amount-not-negative"),
     AMOUNT_FITS_CURRENCY("amount-fits-currency"),
     SAME_CURRENCY("same-currency"),
+    CURRENCY_CONVERTIBLE("currency-convertible"),
     PRODUCT_NAME_REQUIRED("product-name-required"),
     PRODUCT_NAME_COSMIC("product-name-cosmic"),
     PRODUCT_DESCRIPTION_REQUIRED("product-description-required"),

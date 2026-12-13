@@ -1,3 +1,11 @@
 spring:
   application:
     name: marketplace
+
+cosmo:
+  exchange-rates:
+    # Local WireMock stub: `docker compose up -d` (see docker-compose.yml and wiremock/).
+    # Real provider: https://api.frankfurter.dev/v1
+    base-url: ${EXCHANGE_RATES_URL:http://localhost:8089/v1}
+    connect-timeout: 2s
+    read-timeout: 3s
