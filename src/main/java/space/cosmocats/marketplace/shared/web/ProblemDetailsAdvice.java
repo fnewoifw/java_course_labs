@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,6 +24,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import space.cosmocats.marketplace.shared.domain.BusinessRuleViolationException;
+import space.cosmocats.marketplace.shared.domain.ResourceConflictException;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
 import space.cosmocats.marketplace.shared.integration.ExternalServiceException;
 import space.cosmocats.marketplace.shared.paging.InvalidPageSpecException;
@@ -35,6 +37,7 @@ import space.cosmocats.marketplace.shared.paging.InvalidPageSpecException;
  * 400 validation         - bean validation, wrong parameter type, page out of range ("errors" lists every field)
  * 400 malformed-request  - body missing or not JSON
  * 404 not-found          - {@link ResourceNotFoundException}
+ * 409 conflict           - {@link ResourceConflictException}, or a database constraint that still caught a clash
  * 422 business-rule      - {@link BusinessRuleViolationException} ("rule" names the broken rule)
  * 502 external-service   - {@link ExternalServiceException}; the cause is logged, not returned
  * 500 internal-error     - anything else; logged, never shown to the client
@@ -108,6 +111,20 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail onNotFound(ResourceNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "not-found", ex.resource() + " not found", ex.getMessage());
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    ProblemDetail onConflict(ResourceConflictException ex) {
+        log.info("Conflict: {}", ex.getMessage());
+        return problem(HttpStatus.CONFLICT, "conflict", "Conflict", ex.getMessage());
+    }
+
+    /** E.g. deleting a product that orders still point to. The constraint name stays in the log. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail onDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Database constraint violated: {}", ex.getMostSpecificCause().getMessage());
+        return problem(HttpStatus.CONFLICT, "conflict", "Conflict",
+                "The change conflicts with data that already exists.");
     }
 
     @ExceptionHandler(BusinessRuleViolationException.class)
