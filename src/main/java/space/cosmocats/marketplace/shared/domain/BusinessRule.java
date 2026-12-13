@@ -13,6 +13,7 @@ public enum BusinessRule {
     PRODUCT_NAME_COSMIC("product-name-cosmic"),
     PRODUCT_DESCRIPTION_REQUIRED("product-description-required"),
     PRODUCT_PRICE_POSITIVE("product-price-positive"),
+    PRODUCT_SELLER_EMAIL_REQUIRED("product-seller-email-required"),
     STOCK_NOT_NEGATIVE("stock-not-negative"),
     STOCK_SUFFICIENT("stock-sufficient"),
     CATEGORY_NAME_REQUIRED("category-name-required"),

@@ -62,10 +62,13 @@ public class InMemoryProductRepository implements ProductRepository {
     private static List<Product> mockProducts() {
         return List.of(
                 new Product(UUID.fromString("a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01"), "Antigravity Yarn Ball",
-                        "A yarn ball that floats in zero gravity", Money.of("19.99", "USD"), TOYS, 100),
+                        "A yarn ball that floats in zero gravity", Money.of("19.99", "USD"), TOYS, 100,
+                        "orders@orbit-toys.space"),
                 new Product(UUID.fromString("b4f2d8e3-5c6a-4f9b-8d1e-2f3a4b5c6d02"), "Cosmic Milk",
-                        "Fresh milk from the Andromeda galaxy", Money.of("4.50", "USD"), FOOD, 250),
+                        "Fresh milk from the Andromeda galaxy", Money.of("4.50", "USD"), FOOD, 250,
+                        "hello@andromeda-dairy.space"),
                 new Product(UUID.fromString("c5a3e9f4-6d7b-4a0c-9e2f-3a4b5c6d7e03"), "Comet Tail Feather Wand",
-                        "Teaser wand with a glowing comet tail", Money.of("12.00", "USD"), TOYS, 40));
+                        "Teaser wand with a glowing comet tail", Money.of("12.00", "USD"), TOYS, 40,
+                        "orders@orbit-toys.space"));
     }
 }

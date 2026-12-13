@@ -1,6 +1,7 @@
 package space.cosmocats.marketplace.catalog.api.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -28,6 +29,11 @@ public record ProductRequest(
 
         @NotNull(message = "is required")
         @PositiveOrZero(message = "must not be negative")
-        Integer stock
+        Integer stock,
+
+        @NotBlank(message = "is required")
+        @Email(message = "must be a valid email address")
+        @Size(max = 254, message = "must be at most 254 characters long")
+        String sellerEmail
 ) {
 }

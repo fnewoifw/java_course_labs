@@ -8,6 +8,7 @@ public record ProductResponse(
         String description,
         MoneyDto price,
         UUID categoryId,
-        int stock
+        int stock,
+        String sellerEmail
 ) {
 }
