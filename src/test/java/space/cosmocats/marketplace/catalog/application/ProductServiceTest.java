@@ -2,8 +2,11 @@ package space.cosmocats.marketplace.catalog.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static space.cosmocats.marketplace.support.RuleAssertions.assertViolates;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,10 +16,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import space.cosmocats.marketplace.catalog.domain.CategoryRepository;
 import space.cosmocats.marketplace.catalog.domain.Product;
 import space.cosmocats.marketplace.catalog.domain.ProductDraft;
 import space.cosmocats.marketplace.catalog.domain.ProductRepository;
+import space.cosmocats.marketplace.shared.domain.BusinessRule;
 import space.cosmocats.marketplace.shared.domain.Money;
+import space.cosmocats.marketplace.shared.domain.ResourceConflictException;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
 import space.cosmocats.marketplace.shared.paging.Page;
 import space.cosmocats.marketplace.shared.paging.PageSpec;
@@ -31,6 +37,9 @@ class ProductServiceTest {
 
     @Mock
     private ProductRepository repository;
+
+    @Mock
+    private CategoryRepository categories;
 
     @InjectMocks
     private ProductService service;
@@ -58,6 +67,7 @@ class ProductServiceTest {
     @Test
     void createUsesIdFromRepositoryAndSaves() {
         when(repository.nextId()).thenReturn(ID);
+        when(categories.existsById(CATEGORY)).thenReturn(true);
 
         Product created = service.create(DRAFT);
 
@@ -68,6 +78,8 @@ class ProductServiceTest {
     @Test
     void replaceSavesProductWithIdFromRequest() {
         when(repository.existsById(ID)).thenReturn(true);
+        when(categories.existsById(CATEGORY)).thenReturn(true);
+        when(repository.nameTakenInCategory("Star Bowl", CATEGORY, ID)).thenReturn(false);
 
         Product replaced = service.replace(ID, DRAFT);
 
@@ -82,5 +94,24 @@ class ProductServiceTest {
         service.delete(ID);
 
         verify(repository).deleteById(ID);
+    }
+
+    @Test
+    void createInUnknownCategoryBreaksRule() {
+        when(repository.nextId()).thenReturn(ID);
+        when(categories.existsById(CATEGORY)).thenReturn(false);
+
+        assertViolates(BusinessRule.PRODUCT_CATEGORY_EXISTS, () -> service.create(DRAFT));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void createWithNameTakenInCategoryIsConflict() {
+        when(repository.nextId()).thenReturn(ID);
+        when(categories.existsById(CATEGORY)).thenReturn(true);
+        when(repository.nameTakenInCategory("Star Bowl", CATEGORY, null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(DRAFT)).isInstanceOf(ResourceConflictException.class);
+        verify(repository, never()).save(any());
     }
 }
