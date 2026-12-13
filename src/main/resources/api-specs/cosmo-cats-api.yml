@@ -2,7 +2,8 @@ openapi: 3.0.3
 info:
   title: Cosmo Cats Intergalactic Marketplace API
   description: |
-    Products of the Cosmo Cats Intergalactic Marketplace: CRUD plus the price in another currency.
+    Cosmo Cats Intergalactic Marketplace: products (plus the price in another currency), categories,
+    orders and sales reports. Data is stored in PostgreSQL.
 
     Every error is an RFC 9457 problem detail (`application/problem+json`):
 
@@ -10,16 +11,20 @@ info:
     |--------|-----------------------------------------------------|--------------------------------------------------------------|---------------|
     | 400    | `validation`                                        | a body field or a parameter is invalid                       | `errors`      |
     | 400    | `malformed-request`                                 | the body is missing or is not valid JSON                     |               |
-    | 404    | `not-found`                                         | no product with this id                                      |               |
+    | 404    | `not-found`                                         | no product, category or order with this id                   |               |
+    | 409    | `conflict`                                          | a unique name is taken, or the resource is still in use      |               |
     | 422    | `business-rule`                                     | the request is well-formed but breaks a business rule        | `rule`        |
     | 502    | `external-service`                                  | the exchange-rate provider is down, too slow or misbehaves   | `service`     |
     | 500    | `internal-error`                                    | unexpected error; no internal details are exposed            |               |
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: http://localhost:8080
 tags:
   - name: Products
   - name: Pricing
+  - name: Categories
+  - name: Orders
+  - name: Reports
 paths:
   /api/products:
     get:
@@ -80,6 +85,8 @@ paths:
                 $ref: '#/components/schemas/ProductResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
         '500':
@@ -126,6 +133,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
         '500':
@@ -133,6 +142,7 @@ paths:
     delete:
       tags: [Products]
       summary: Delete a product
+      description: A product that is part of an order cannot be deleted (409).
       operationId: deleteProduct
       responses:
         '204':
@@ -141,6 +151,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/products/{id}/price:
@@ -180,6 +192,263 @@ paths:
           $ref: '#/components/responses/ExternalServiceUnavailable'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: List all categories, sorted by name
+      operationId: listCategories
+      responses:
+        '200':
+          description: All categories.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Categories]
+      summary: Create a category
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Category created.
+          headers:
+            Location:
+              description: URL of the new category.
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+    get:
+      tags: [Categories]
+      summary: Get a category
+      operationId: getCategory
+      responses:
+        '200':
+          description: The category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Categories]
+      summary: Replace a category
+      description: The parent must exist, and a category cannot be moved under its own subcategory (422).
+      operationId: replaceCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: The category after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Categories]
+      summary: Delete a category
+      description: A category that still has products or subcategories cannot be deleted (409).
+      operationId: deleteCategory
+      responses:
+        '204':
+          description: Category deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders:
+    get:
+      tags: [Orders]
+      summary: List orders (paged), newest first
+      operationId: listOrders
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Orders]
+      summary: Place an order
+      description: |
+        Takes the items out of stock and saves the order in one transaction: if any product is missing
+        or out of stock, nothing is reserved. The same product listed twice is merged into one line.
+        Name and price are copied into the order, so later product changes do not touch it.
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: Order placed.
+          headers:
+            Location:
+              description: URL of the new order, e.g. /api/orders/CC-000042.
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{number}:
+    parameters:
+      - $ref: '#/components/parameters/OrderNumber'
+    get:
+      tags: [Orders]
+      summary: Get an order by its number
+      operationId: getOrder
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Orders]
+      summary: Delete an order
+      description: Only delivered or cancelled orders can be deleted (422, rule order-deletable).
+      operationId: deleteOrder
+      responses:
+        '204':
+          description: Order deleted.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/orders/{number}/status:
+    parameters:
+      - $ref: '#/components/parameters/OrderNumber'
+    put:
+      tags: [Orders]
+      summary: Change the status of an order
+      description: |
+        Allowed moves: NEW -> PAID -> SHIPPED -> DELIVERED, and NEW or PAID -> CANCELLED.
+        Cancelling puts the items back into stock.
+      operationId: changeOrderStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderStatusRequest'
+      responses:
+        '200':
+          description: The order with its new status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/reports/popular-products:
+    get:
+      tags: [Reports]
+      summary: Products bought most often
+      description: Units sold and number of orders per product since the given day. Cancelled orders are not counted.
+      operationId: getPopularProducts
+      parameters:
+        - name: since
+          in: query
+          description: First day to count (UTC). Defaults to 30 days ago.
+          schema:
+            type: string
+            format: date
+            example: '2026-11-01'
+        - name: limit
+          in: query
+          description: How many products to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Most bought products first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PopularProduct'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   parameters:
     ProductId:
@@ -190,6 +459,40 @@ components:
       schema:
         type: string
         format: uuid
+    CategoryId:
+      name: id
+      in: path
+      required: true
+      description: Category id.
+      schema:
+        type: string
+        format: uuid
+    OrderNumber:
+      name: number
+      in: path
+      required: true
+      description: Order number (natural id of an order).
+      schema:
+        type: string
+        pattern: '^CC-[0-9]{6}$'
+        example: CC-000042
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
   schemas:
     Money:
       type: object
@@ -289,6 +592,149 @@ components:
         totalPages:
           type: integer
           example: 1
+    CategoryRequest:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Balls
+        description:
+          type: string
+          maxLength: 1000
+          example: Round toys
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Empty for a top-level category.
+          example: 6f1c2b8e-0d1a-4c4e-9a43-1f7f3f5b2a01
+    CategoryResponse:
+      type: object
+      required: [id, name, description]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Toys
+        description:
+          type: string
+          example: Things cats can chase in zero gravity
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+    OrderItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          example: 2
+    PlaceOrderRequest:
+      type: object
+      required: [customerId, items]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+          example: 11111111-1111-1111-1111-111111111111
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OrderItemRequest'
+    OrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+    OrderStatus:
+      type: string
+      enum: [NEW, PAID, SHIPPED, DELIVERED, CANCELLED]
+    OrderLineResponse:
+      type: object
+      required: [productId, productName, unitPrice, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          description: Name at the moment of ordering.
+          example: Antigravity Yarn Ball
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        quantity:
+          type: integer
+          example: 2
+    OrderResponse:
+      type: object
+      required: [number, customerId, status, placedAt, total, lines]
+      properties:
+        number:
+          type: string
+          example: CC-000042
+        customerId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        placedAt:
+          type: string
+          format: date-time
+        total:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLineResponse'
+    OrderPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    PopularProduct:
+      type: object
+      required: [productId, productName, unitsSold, ordersCount]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          example: Cosmic Milk
+        unitsSold:
+          type: integer
+          format: int64
+          example: 12
+        ordersCount:
+          type: integer
+          format: int64
+          example: 4
     PriceQuoteResponse:
       type: object
       required: [productId, original, converted, rate, rateDate]
@@ -381,15 +827,20 @@ components:
                 - product-description-required
                 - product-price-positive
                 - product-seller-email-required
+                - product-category-exists
                 - stock-not-negative
                 - stock-sufficient
                 - category-name-required
                 - category-description-required
                 - category-not-own-parent
+                - category-parent-exists
+                - category-hierarchy-acyclic
                 - line-quantity-positive
                 - cart-contains-product
                 - order-has-lines
+                - order-product-exists
                 - order-transition-allowed
+                - order-deletable
     ExternalServiceProblem:
       allOf:
         - $ref: '#/components/schemas/Problem'
@@ -454,7 +905,7 @@ components:
                 detail: Request body is missing or is not valid JSON.
                 instance: /api/products
     NotFound:
-      description: No product with this id.
+      description: Nothing with this id or number.
       content:
         application/problem+json:
           schema:
@@ -465,6 +916,18 @@ components:
             status: 404
             detail: Product '00000000-0000-0000-0000-000000000000' does not exist.
             instance: /api/products/00000000-0000-0000-0000-000000000000
+    Conflict:
+      description: A name that must be unique is taken, or the resource is still used by other data.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://cosmo-cats.market/errors/conflict
+            title: Conflict
+            status: 409
+            detail: A product named 'Cosmic Milk' already exists in this category.
+            instance: /api/products
     BusinessRuleViolated:
       description: The request is well-formed but breaks a business rule.
       content:
