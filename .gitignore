@@ -28,12 +28,13 @@ replay_pid*
 *.iws
 *.ipr
 
-# Build output
-target/
-out/
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
 
-# Local Maven settings
-.mvn/timing.properties
+# Build output
+out/
 
 ### VS Code ###
 .vscode/
