@@ -1,118 +1,517 @@
 openapi: 3.0.3
 info:
-  title: Cosmo Cats Marketplace API
-  description: API for the Cosmo Cats Intergalactic Marketplace
-  version: 0.0.1
+  title: Cosmo Cats Intergalactic Marketplace API
+  description: |
+    Products of the Cosmo Cats Intergalactic Marketplace: CRUD plus the price in another currency.
+
+    Every error is an RFC 9457 problem detail (`application/problem+json`):
+
+    | status | `type` (after `https://cosmo-cats.market/errors/`) | when                                                         | extra members |
+    |--------|-----------------------------------------------------|--------------------------------------------------------------|---------------|
+    | 400    | `validation`                                        | a body field or a parameter is invalid                       | `errors`      |
+    | 400    | `malformed-request`                                 | the body is missing or is not valid JSON                     |               |
+    | 404    | `not-found`                                         | no product with this id                                      |               |
+    | 422    | `business-rule`                                     | the request is well-formed but breaks a business rule        | `rule`        |
+    | 502    | `external-service`                                  | the exchange-rate provider is down, too slow or misbehaves   | `service`     |
+    | 500    | `internal-error`                                    | unexpected error; no internal details are exposed            |               |
+  version: 0.2.0
 servers:
   - url: http://localhost:8080
+tags:
+  - name: Products
+  - name: Pricing
 paths:
   /api/products:
     get:
-      summary: List products
+      tags: [Products]
+      summary: List products (paged)
+      description: Sorted by name, then by id, so the same page always holds the same products. A page past the end is empty.
       operationId: listProducts
       parameters:
         - name: page
           in: query
+          description: Zero-based page number.
           schema:
             type: integer
+            minimum: 0
+            default: 0
         - name: size
           in: query
+          description: Products per page.
           schema:
             type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         '200':
-          description: Page of products
+          description: One page of products.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
     post:
-      summary: Create product
+      tags: [Products]
+      summary: Create a product
+      description: The id is assigned by the server.
       operationId: createProduct
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProductDto'
+              $ref: '#/components/schemas/ProductRequest'
       responses:
-        '200':
-          description: Created product
+        '201':
+          description: Product created.
+          headers:
+            Location:
+              description: URL of the new product.
+              schema:
+                type: string
+                format: uri
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductDto'
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/products/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+      - $ref: '#/components/parameters/ProductId'
     get:
-      summary: Get product by id
+      tags: [Products]
+      summary: Get a product
       operationId: getProduct
       responses:
         '200':
-          description: Product
+          description: The product.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductDto'
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
     put:
-      summary: Update product
-      operationId: updateProduct
+      tags: [Products]
+      summary: Replace a product
+      description: Replaces every field of an existing product. An unknown id is a 404; PUT never creates a product.
+      operationId: replaceProduct
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProductDto'
+              $ref: '#/components/schemas/ProductRequest'
       responses:
         '200':
-          description: Updated product
+          description: The product after the change.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductDto'
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '500':
+          $ref: '#/components/responses/InternalError'
     delete:
-      summary: Delete product
+      tags: [Products]
+      summary: Delete a product
       operationId: deleteProduct
       responses:
+        '204':
+          description: Product deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/products/{id}/price:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [Pricing]
+      summary: Product price in another currency
+      description: |
+        Converts the price at the latest ECB reference rate published by the external Frankfurter API.
+        The result is rounded half-even to the target currency's minor units (JPY has none).
+        Asking for the product's own currency needs no external call and returns rate 1.
+      operationId: getProductPrice
+      parameters:
+        - name: currency
+          in: query
+          required: true
+          description: ISO 4217 code of the currency to convert to.
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+            example: EUR
+      responses:
         '200':
-          description: Deleted
+          description: The original and the converted price.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceQuoteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessRuleViolated'
+        '502':
+          $ref: '#/components/responses/ExternalServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: Product id.
+      schema:
+        type: string
+        format: uuid
   schemas:
-    ProductDto:
+    Money:
       type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: |
+            In requests: greater than 0, at most 10 integer and 2 fraction digits, and no more fraction digits
+            than the currency has (1.5 JPY is rejected with 422, rule `amount-fits-currency`).
+            In responses: always exactly the currency's fraction digits (12 USD comes back as 12.00).
+          example: 19.99
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 currency code.
+          example: USD
+    ProductRequest:
+      type: object
+      required: [name, description, price, categoryId, stock, sellerEmail]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: Must mention something cosmic (star, galaxy, comet, cosmic, nebula, planet, moon, rocket, ...).
+          example: Galaxy Catnip Rocket
+        description:
+          type: string
+          minLength: 10
+          maxLength: 1000
+          example: Catnip-filled toy shaped like a rocket
+        price:
+          $ref: '#/components/schemas/Money'
+        categoryId:
+          type: string
+          format: uuid
+          example: 6f1c2b8e-0d1a-4c4e-9a43-1f7f3f5b2a01
+        stock:
+          type: integer
+          minimum: 0
+          example: 42
+        sellerEmail:
+          type: string
+          format: email
+          maxLength: 254
+          description: Contact email of the seller.
+          example: orders@orbit-toys.space
+    ProductResponse:
+      type: object
+      required: [id, name, description, price, categoryId, stock, sellerEmail]
       properties:
         id:
           type: string
           format: uuid
+          example: a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01
         name:
           type: string
+          example: Antigravity Yarn Ball
         description:
           type: string
+          example: A yarn ball that floats in zero gravity
         price:
-          type: number
-          format: double
+          $ref: '#/components/schemas/Money'
         categoryId:
           type: string
           format: uuid
+          example: 6f1c2b8e-0d1a-4c4e-9a43-1f7f3f5b2a01
         stock:
           type: integer
+          minimum: 0
+          example: 100
+        sellerEmail:
+          type: string
+          format: email
+          example: orders@orbit-toys.space
     ProductPage:
       type: object
+      required: [content, page, size, totalElements, totalPages]
       properties:
         content:
           type: array
           items:
-            $ref: '#/components/schemas/ProductDto'
+            $ref: '#/components/schemas/ProductResponse'
         page:
           type: integer
+          example: 0
         size:
           type: integer
+          example: 20
         totalElements:
           type: integer
           format: int64
+          example: 3
         totalPages:
           type: integer
+          example: 1
+    PriceQuoteResponse:
+      type: object
+      required: [productId, original, converted, rate, rateDate]
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01
+        original:
+          $ref: '#/components/schemas/Money'
+        converted:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          example:
+            amount: 18.46
+            currency: EUR
+        rate:
+          type: number
+          description: 1 unit of the original currency in the target currency.
+          example: 0.9234
+        rateDate:
+          type: string
+          format: date
+          description: Day the rate was published.
+          example: '2026-12-04'
+    Problem:
+      type: object
+      description: RFC 9457 problem detail.
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://cosmo-cats.market/errors/validation
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: Field 'price.amount' must be greater than 0.
+        instance:
+          type: string
+          example: /api/products
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              description: One entry per invalid field or parameter, sorted by name.
+              items:
+                $ref: '#/components/schemas/InvalidParam'
+    InvalidParam:
+      type: object
+      required: [detail]
+      description: Exactly one of `pointer` (body field) or `parameter` (path or query parameter) is set.
+      properties:
+        pointer:
+          type: string
+          description: JSON Pointer (RFC 6901) to the invalid field of the request body.
+          example: /price/amount
+        parameter:
+          type: string
+          description: Name of the invalid path or query parameter.
+          example: size
+        detail:
+          type: string
+          example: must be greater than 0
+    BusinessRuleProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [rule]
+          properties:
+            rule:
+              type: string
+              description: Code of the broken rule.
+              enum:
+                - amount-not-negative
+                - amount-fits-currency
+                - same-currency
+                - currency-convertible
+                - product-name-required
+                - product-name-cosmic
+                - product-description-required
+                - product-price-positive
+                - product-seller-email-required
+                - stock-not-negative
+                - stock-sufficient
+                - category-name-required
+                - category-description-required
+                - category-not-own-parent
+                - line-quantity-positive
+                - cart-contains-product
+                - order-has-lines
+                - order-transition-allowed
+    ExternalServiceProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [service]
+          properties:
+            service:
+              type: string
+              description: Which dependency failed.
+              example: exchange-rates
+  responses:
+    BadRequest:
+      description: A body field or a parameter is invalid, or the body is not valid JSON.
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationProblem'
+              - $ref: '#/components/schemas/Problem'
+          examples:
+            invalidBody:
+              summary: Invalid body fields
+              value:
+                type: https://cosmo-cats.market/errors/validation
+                title: Validation failed
+                status: 400
+                detail: Field 'name' must mention something cosmic (star, galaxy, comet...). Field 'price.amount' must be greater than 0.
+                instance: /api/products
+                errors:
+                  - pointer: /name
+                    detail: must mention something cosmic (star, galaxy, comet...)
+                  - pointer: /price/amount
+                    detail: must be greater than 0
+            invalidParameter:
+              summary: Invalid query parameter
+              value:
+                type: https://cosmo-cats.market/errors/validation
+                title: Validation failed
+                status: 400
+                detail: Parameter 'size' must be between 1 and 100.
+                instance: /api/products
+                errors:
+                  - parameter: size
+                    detail: must be between 1 and 100
+            invalidId:
+              summary: Id is not a UUID
+              value:
+                type: https://cosmo-cats.market/errors/validation
+                title: Validation failed
+                status: 400
+                detail: Parameter 'id' must be a valid UUID.
+                instance: /api/products/xyz
+                errors:
+                  - parameter: id
+                    detail: must be a valid UUID
+            malformedBody:
+              summary: Body is not valid JSON
+              value:
+                type: https://cosmo-cats.market/errors/malformed-request
+                title: Malformed request
+                status: 400
+                detail: Request body is missing or is not valid JSON.
+                instance: /api/products
+    NotFound:
+      description: No product with this id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://cosmo-cats.market/errors/not-found
+            title: Product not found
+            status: 404
+            detail: Product '00000000-0000-0000-0000-000000000000' does not exist.
+            instance: /api/products/00000000-0000-0000-0000-000000000000
+    BusinessRuleViolated:
+      description: The request is well-formed but breaks a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/BusinessRuleProblem'
+          examples:
+            amountFitsCurrency:
+              summary: More decimals than the currency has
+              value:
+                type: https://cosmo-cats.market/errors/business-rule
+                title: Business rule violated
+                status: 422
+                detail: JPY allows at most 0 decimal places, got 1.5.
+                instance: /api/products
+                rule: amount-fits-currency
+            currencyConvertible:
+              summary: The rate provider does not support the currency
+              value:
+                type: https://cosmo-cats.market/errors/business-rule
+                title: Business rule violated
+                status: 422
+                detail: Prices cannot be converted from USD to BRL.
+                instance: /api/products/a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01/price
+                rule: currency-convertible
+    ExternalServiceUnavailable:
+      description: The exchange-rate provider did not answer in time, failed, or sent an unusable answer.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ExternalServiceProblem'
+          example:
+            type: https://cosmo-cats.market/errors/external-service
+            title: External service unavailable
+            status: 502
+            detail: A service we depend on did not answer properly. Please try again later.
+            instance: /api/products/a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01/price
+            service: exchange-rates
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://cosmo-cats.market/errors/internal-error
+            title: Internal server error
+            status: 500
+            detail: Something went wrong on our side. Please try again later.
+            instance: /api/products

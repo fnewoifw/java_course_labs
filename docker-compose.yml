@@ -1,0 +1,11 @@
+# Stub of the external exchange-rate provider (Frankfurter API) for local runs.
+#   docker compose up -d     -> http://localhost:8089/v1/latest?base=USD&symbols=EUR
+# Stubs live in wiremock/mappings; the app reads cosmo.exchange-rates.base-url.
+services:
+  exchange-rates:
+    image: wiremock/wiremock:3.13.2
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+    command: ["--disable-banner"]
