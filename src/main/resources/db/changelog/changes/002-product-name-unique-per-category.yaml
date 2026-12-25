@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-product-name-unique-per-category
+      author: fnewoifw
+      comment: Two products in the same category cannot have the same name.
+      changes:
+        - addUniqueConstraint:
+            tableName: products
+            columnNames: category_id, name
+            constraintName: uq_products_category_name
+
+  - changeSet:
+      id: 002-product-name-index
+      author: fnewoifw
+      comment: >
+        Search by product name. The unique constraint above starts with category_id,
+        so it does not help when looking for a name across all categories.
+      changes:
+        - createIndex:
+            tableName: products
+            indexName: idx_products_name
+            columns:
+              - column: { name: name }

@@ -14,7 +14,7 @@ import space.cosmocats.marketplace.shared.domain.Money;
 
 class OrderTest {
 
-    private static final UUID ID = UUID.randomUUID();
+    private static final String NUMBER = "CC-000042";
     private static final UUID CUSTOMER = UUID.randomUUID();
     private static final Instant PLACED_AT = Instant.parse("2026-12-01T10:00:00Z");
 
@@ -23,31 +23,32 @@ class OrderTest {
     }
 
     private static Order order() {
-        return Order.place(ID, CUSTOMER, List.of(line("4.50", "USD", 2), line("10.00", "USD", 1)), PLACED_AT);
+        return Order.place(NUMBER, CUSTOMER, List.of(line("4.50", "USD", 2), line("10.00", "USD", 1)), PLACED_AT);
     }
 
     @Test
     void newOrderStartsAsNew() {
         Order order = order();
 
-        assertThat(order.status()).isEqualTo(OrderStatus.NEW);
-        assertThat(order.lines()).hasSize(2);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
+        assertThat(order.getNumber()).isEqualTo(NUMBER);
+        assertThat(order.getLines()).hasSize(2);
     }
 
     @Test
     void totalIsTheSumOfLines() {
-        assertThat(order().total()).isEqualTo(Money.of("19.00", "USD"));
+        assertThat(order().getTotal()).isEqualTo(Money.of("19.00", "USD"));
     }
 
     @Test
     void orderNeedsAtLeastOneLine() {
-        assertViolates(BusinessRule.ORDER_HAS_LINES, () -> Order.place(ID, CUSTOMER, List.of(), PLACED_AT));
+        assertViolates(BusinessRule.ORDER_HAS_LINES, () -> Order.place(NUMBER, CUSTOMER, List.of(), PLACED_AT));
     }
 
     @Test
     void linesMustUseOneCurrency() {
         assertViolates(BusinessRule.SAME_CURRENCY,
-                () -> Order.place(ID, CUSTOMER, List.of(line("1", "USD", 1), line("1", "EUR", 1)), PLACED_AT));
+                () -> Order.place(NUMBER, CUSTOMER, List.of(line("1", "USD", 1), line("1", "EUR", 1)), PLACED_AT));
     }
 
     @Test
@@ -63,7 +64,16 @@ class OrderTest {
         order.moveTo(OrderStatus.SHIPPED);
         order.moveTo(OrderStatus.DELIVERED);
 
-        assertThat(order.status()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    void restoreKeepsTheStoredStatus() {
+        Order order = Order.restore(NUMBER, CUSTOMER, List.of(line("1", "USD", 1)), PLACED_AT, OrderStatus.SHIPPED);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        order.moveTo(OrderStatus.DELIVERED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
     }
 
     @ParameterizedTest

@@ -15,14 +15,17 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import space.cosmocats.marketplace.support.PostgresContainerConfig;
 
 /** Whole application, with the external exchange-rate API replaced by a WireMock stub. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresContainerConfig.class)
 class PriceConversionIT {
 
     private static final String YARN_PRICE = "/api/products/a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01/price";

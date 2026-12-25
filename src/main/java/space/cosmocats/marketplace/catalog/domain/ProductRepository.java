@@ -7,7 +7,7 @@ import space.cosmocats.marketplace.shared.paging.PageSpec;
 
 /**
  * Where products are kept. The domain owns this contract; the storage that fulfils it
- * (in memory now, a database later) lives in {@code catalog.infrastructure}.
+ * (PostgreSQL through JPA) lives in {@code catalog.infrastructure}.
  */
 public interface ProductRepository {
 
@@ -20,6 +20,9 @@ public interface ProductRepository {
     Optional<Product> findById(UUID id);
 
     boolean existsById(UUID id);
+
+    /** {@code true} if another product (not {@code exceptId}) in this category already has this name. */
+    boolean nameTakenInCategory(String name, UUID categoryId, UUID exceptId);
 
     /** Inserts a new product or replaces the one with the same id. */
     void save(Product product);

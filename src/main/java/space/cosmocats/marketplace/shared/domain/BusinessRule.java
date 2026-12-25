@@ -14,15 +14,20 @@ public enum BusinessRule {
     PRODUCT_DESCRIPTION_REQUIRED("product-description-required"),
     PRODUCT_PRICE_POSITIVE("product-price-positive"),
     PRODUCT_SELLER_EMAIL_REQUIRED("product-seller-email-required"),
+    PRODUCT_CATEGORY_EXISTS("product-category-exists"),
     STOCK_NOT_NEGATIVE("stock-not-negative"),
     STOCK_SUFFICIENT("stock-sufficient"),
     CATEGORY_NAME_REQUIRED("category-name-required"),
     CATEGORY_DESCRIPTION_REQUIRED("category-description-required"),
     CATEGORY_NOT_OWN_PARENT("category-not-own-parent"),
+    CATEGORY_PARENT_EXISTS("category-parent-exists"),
+    CATEGORY_HIERARCHY_ACYCLIC("category-hierarchy-acyclic"),
     LINE_QUANTITY_POSITIVE("line-quantity-positive"),
     CART_CONTAINS_PRODUCT("cart-contains-product"),
     ORDER_HAS_LINES("order-has-lines"),
-    ORDER_TRANSITION_ALLOWED("order-transition-allowed");
+    ORDER_PRODUCT_EXISTS("order-product-exists"),
+    ORDER_TRANSITION_ALLOWED("order-transition-allowed"),
+    ORDER_DELETABLE("order-deletable");
 
     private final String code;
 

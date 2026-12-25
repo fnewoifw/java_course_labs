@@ -1,7 +1,24 @@
-# Stub of the external exchange-rate provider (Frankfurter API) for local runs.
-#   docker compose up -d     -> http://localhost:8089/v1/latest?base=USD&symbols=EUR
-# Stubs live in wiremock/mappings; the app reads cosmo.exchange-rates.base-url.
+# Local dependencies of the app:
+#   docker compose up -d
+# - PostgreSQL on :5432 (schema and test data are created by Liquibase when the app starts)
+# - stub of the external exchange-rate provider (Frankfurter API) on :8089, stubs in wiremock/mappings
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cosmo_cats
+      POSTGRES_USER: cosmo
+      POSTGRES_PASSWORD: cosmo
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cosmo -d cosmo_cats"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   exchange-rates:
     image: wiremock/wiremock:3.13.2
     ports:
@@ -9,3 +26,6 @@ services:
     volumes:
       - ./wiremock:/home/wiremock
     command: ["--disable-banner"]
+
+volumes:
+  postgres-data:

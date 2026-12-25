@@ -1,6 +1,18 @@
 spring:
   application:
     name: marketplace
+  datasource:
+    # Local PostgreSQL from docker-compose.yml
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cosmo_cats}
+    username: ${DB_USERNAME:cosmo}
+    password: ${DB_PASSWORD:cosmo}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # The schema belongs to Liquibase, Hibernate only checks that the entities match it
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
 
 cosmo:
   exchange-rates:

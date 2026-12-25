@@ -1,0 +1,137 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-sequences
+      author: fnewoifw
+      comment: Id sequences. Step 50 matches the allocation size of the JPA entities.
+      changes:
+        - createSequence: { sequenceName: category_seq, startValue: 1, incrementBy: 50 }
+        - createSequence: { sequenceName: seller_seq, startValue: 1, incrementBy: 50 }
+        - createSequence: { sequenceName: product_seq, startValue: 1, incrementBy: 50 }
+        - createSequence: { sequenceName: order_seq, startValue: 1, incrementBy: 50 }
+        - createSequence: { sequenceName: order_item_seq, startValue: 1, incrementBy: 50 }
+        - createSequence: { sequenceName: order_number_seq, startValue: 1, incrementBy: 1 }
+
+  - changeSet:
+      id: 001-categories
+      author: fnewoifw
+      changes:
+        - createTable:
+            tableName: categories
+            columns:
+              - column: { name: id, type: bigint, constraints: { primaryKey: true, primaryKeyName: pk_categories } }
+              - column: { name: public_id, type: uuid, constraints: { nullable: false, unique: true, uniqueConstraintName: uq_categories_public_id } }
+              - column: { name: name, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: description, type: varchar(1000), constraints: { nullable: false } }
+              - column:
+                  name: parent_id
+                  type: bigint
+                  constraints: { foreignKeyName: fk_categories_parent, references: categories(id) }
+        - createIndex:
+            tableName: categories
+            indexName: idx_categories_parent_id
+            columns:
+              - column: { name: parent_id }
+
+  - changeSet:
+      id: 001-sellers
+      author: fnewoifw
+      changes:
+        - createTable:
+            tableName: sellers
+            columns:
+              - column: { name: id, type: bigint, constraints: { primaryKey: true, primaryKeyName: pk_sellers } }
+              - column: { name: email, type: varchar(254), constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-products
+      author: fnewoifw
+      changes:
+        - createTable:
+            tableName: products
+            columns:
+              - column: { name: id, type: bigint, constraints: { primaryKey: true, primaryKeyName: pk_products } }
+              - column: { name: public_id, type: uuid, constraints: { nullable: false, unique: true, uniqueConstraintName: uq_products_public_id } }
+              - column: { name: name, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: description, type: varchar(1000), constraints: { nullable: false } }
+              - column: { name: price_amount, type: "numeric(12,2)", constraints: { nullable: false } }
+              - column: { name: price_currency, type: char(3), constraints: { nullable: false } }
+              - column: { name: stock, type: int, constraints: { nullable: false } }
+              - column:
+                  name: category_id
+                  type: bigint
+                  constraints: { nullable: false, foreignKeyName: fk_products_category, references: categories(id) }
+              - column:
+                  name: seller_id
+                  type: bigint
+                  constraints: { nullable: false, foreignKeyName: fk_products_seller, references: sellers(id) }
+        - sql:
+            sql: >
+              ALTER TABLE products
+                ADD CONSTRAINT ck_products_price_positive CHECK (price_amount > 0),
+                ADD CONSTRAINT ck_products_stock_not_negative CHECK (stock >= 0)
+        - createIndex:
+            tableName: products
+            indexName: idx_products_category_id
+            columns:
+              - column: { name: category_id }
+        - createIndex:
+            tableName: products
+            indexName: idx_products_seller_id
+            columns:
+              - column: { name: seller_id }
+
+  - changeSet:
+      id: 001-orders
+      author: fnewoifw
+      comment: >
+        The currency is stored once per order (all lines use it). Product name and unit price are copied
+        into order_items on purpose: they are the values at the moment of ordering, not the current ones.
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column: { name: id, type: bigint, constraints: { primaryKey: true, primaryKeyName: pk_orders } }
+              - column: { name: order_number, type: varchar(20), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_orders_order_number } }
+              - column: { name: customer_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: status, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: currency, type: char(3), constraints: { nullable: false } }
+              - column: { name: placed_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - sql:
+            sql: >
+              ALTER TABLE orders ADD CONSTRAINT ck_orders_status
+                CHECK (status IN ('NEW', 'PAID', 'SHIPPED', 'DELIVERED', 'CANCELLED'))
+        - createIndex:
+            tableName: orders
+            indexName: idx_orders_customer_id
+            columns:
+              - column: { name: customer_id }
+        - createIndex:
+            tableName: orders
+            indexName: idx_orders_placed_at
+            columns:
+              - column: { name: placed_at }
+        - createTable:
+            tableName: order_items
+            columns:
+              - column: { name: id, type: bigint, constraints: { primaryKey: true, primaryKeyName: pk_order_items } }
+              - column:
+                  name: order_id
+                  type: bigint
+                  constraints: { nullable: false, foreignKeyName: fk_order_items_order, references: orders(id), deleteCascade: true }
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints: { nullable: false, foreignKeyName: fk_order_items_product, references: products(id) }
+              - column: { name: product_name, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: unit_price, type: "numeric(12,2)", constraints: { nullable: false } }
+              - column: { name: quantity, type: int, constraints: { nullable: false } }
+        - sql:
+            sql: >
+              ALTER TABLE order_items
+                ADD CONSTRAINT ck_order_items_quantity_positive CHECK (quantity > 0),
+                ADD CONSTRAINT uq_order_items_order_product UNIQUE (order_id, product_id)
+        - createIndex:
+            tableName: order_items
+            indexName: idx_order_items_product_id
+            columns:
+              - column: { name: product_id }

@@ -1,0 +1,66 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-mock-data
+      author: fnewoifw
+      comment: The same categories and products that were in memory before.
+      changes:
+        - insert:
+            tableName: categories
+            columns:
+              - column: { name: id, valueComputed: "nextval('category_seq')" }
+              - column: { name: public_id, value: 6f1c2b8e-0d1a-4c4e-9a43-1f7f3f5b2a01 }
+              - column: { name: name, value: Toys }
+              - column: { name: description, value: Things cats can chase in zero gravity }
+        - insert:
+            tableName: categories
+            columns:
+              - column: { name: id, valueComputed: "nextval('category_seq')" }
+              - column: { name: public_id, value: 0b9d4a37-5e2c-4f6b-8c1d-7a2e9f3c4b02 }
+              - column: { name: name, value: Food }
+              - column: { name: description, value: Snacks and drinks from all over the galaxy }
+        - insert:
+            tableName: sellers
+            columns:
+              - column: { name: id, valueComputed: "nextval('seller_seq')" }
+              - column: { name: email, value: orders@orbit-toys.space }
+        - insert:
+            tableName: sellers
+            columns:
+              - column: { name: id, valueComputed: "nextval('seller_seq')" }
+              - column: { name: email, value: hello@andromeda-dairy.space }
+        - insert:
+            tableName: products
+            columns:
+              - column: { name: id, valueComputed: "nextval('product_seq')" }
+              - column: { name: public_id, value: a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01 }
+              - column: { name: name, value: Antigravity Yarn Ball }
+              - column: { name: description, value: A yarn ball that floats in zero gravity }
+              - column: { name: price_amount, valueNumeric: 19.99 }
+              - column: { name: price_currency, value: USD }
+              - column: { name: stock, valueNumeric: 100 }
+              - column: { name: category_id, valueComputed: "(SELECT id FROM categories WHERE name = 'Toys')" }
+              - column: { name: seller_id, valueComputed: "(SELECT id FROM sellers WHERE email = 'orders@orbit-toys.space')" }
+        - insert:
+            tableName: products
+            columns:
+              - column: { name: id, valueComputed: "nextval('product_seq')" }
+              - column: { name: public_id, value: b4f2d8e3-5c6a-4f9b-8d1e-2f3a4b5c6d02 }
+              - column: { name: name, value: Cosmic Milk }
+              - column: { name: description, value: Fresh milk from the Andromeda galaxy }
+              - column: { name: price_amount, valueNumeric: 4.50 }
+              - column: { name: price_currency, value: USD }
+              - column: { name: stock, valueNumeric: 250 }
+              - column: { name: category_id, valueComputed: "(SELECT id FROM categories WHERE name = 'Food')" }
+              - column: { name: seller_id, valueComputed: "(SELECT id FROM sellers WHERE email = 'hello@andromeda-dairy.space')" }
+        - insert:
+            tableName: products
+            columns:
+              - column: { name: id, valueComputed: "nextval('product_seq')" }
+              - column: { name: public_id, value: c5a3e9f4-6d7b-4a0c-9e2f-3a4b5c6d7e03 }
+              - column: { name: name, value: Comet Tail Feather Wand }
+              - column: { name: description, value: Teaser wand with a glowing comet tail }
+              - column: { name: price_amount, valueNumeric: 12.00 }
+              - column: { name: price_currency, value: USD }
+              - column: { name: stock, valueNumeric: 40 }
+              - column: { name: category_id, valueComputed: "(SELECT id FROM categories WHERE name = 'Toys')" }
+              - column: { name: seller_id, valueComputed: "(SELECT id FROM sellers WHERE email = 'orders@orbit-toys.space')" }

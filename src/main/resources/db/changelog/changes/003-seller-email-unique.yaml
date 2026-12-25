@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-seller-email-unique
+      author: fnewoifw
+      comment: One seller per email.
+      changes:
+        - addUniqueConstraint:
+            tableName: sellers
+            columnNames: email
+            constraintName: uq_sellers_email
