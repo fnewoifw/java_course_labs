@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -143,6 +146,26 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
                 "A service we depend on did not answer properly. Please try again later.");
         problem.setProperty("service", ex.service());
         return problem;
+    }
+
+    /** No Bearer token, or a token that is expired, badly signed or meant for another service. */
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ProblemDetail> onUnauthenticated(AuthenticationException ex) {
+        log.debug("Request is not authenticated: {}", ex.getMessage());
+        String detail = ex instanceof OAuth2AuthenticationException
+                ? "The access token is invalid or expired."
+                : "A Bearer access token is required.";
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(problem(HttpStatus.UNAUTHORIZED, "unauthorized", "Unauthorized", detail));
+    }
+
+    /** Signed in, but the role is not enough, e.g. a USER trying to change the catalog. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail onAccessDenied(AccessDeniedException ex) {
+        log.info("Access denied: {}", ex.getMessage());
+        return problem(HttpStatus.FORBIDDEN, "forbidden", "Forbidden",
+                "You are not allowed to do this.");
     }
 
     @ExceptionHandler(Exception.class)

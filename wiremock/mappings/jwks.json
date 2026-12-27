@@ -1,0 +1,25 @@
+{
+  "name": "Public keys of the dev OAuth 2.0 server (JWKS)",
+  "request": {
+    "method": "GET",
+    "url": "/.well-known/jwks.json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "keys": [
+        {
+          "kty": "RSA",
+          "kid": "cosmo-dev-key",
+          "use": "sig",
+          "alg": "RS256",
+          "e": "AQAB",
+          "n": "pDpNiFPeUVU_2oCdzzXqtPEdFmu0-YggBBGKXDqg13ExELazgIK0Ov7VLsWsnbldbSYE8nw9hPU5IGNWQT9YxafouoH3-TsqfxMc6_gd73tkc9niacz5TYhWJ6hjFk6rIlnGLrZpo3A7DH7-PiwHurQnkO7T87OYDjzkO1jaXGTf164TqH2JdFMHcH9huVrxbPrA18xugasgytVgXLKgD9qxOOlyTg3XrA59wYFzBhPwiXyJWEJ0tmd4wiD11yWg0Po3MydkyvzCFiyNsUBo5KRIoMCmo5aAZf3cTCEHYlYtnct6bNF8-12DSxqDzqtFcZE9_u-NBMGQviB-e2kUUQ"
+        }
+      ]
+    }
+  }
+}

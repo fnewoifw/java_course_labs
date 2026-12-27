@@ -1,7 +1,9 @@
 # Local dependencies of the app:
 #   docker compose up -d
 # - PostgreSQL on :5432 (schema and test data are created by Liquibase when the app starts)
-# - stub of the external exchange-rate provider (Frankfurter API) on :8089, stubs in wiremock/mappings
+# - WireMock on :8089 with the stubs from wiremock/mappings:
+#   the external exchange-rate provider (Frankfurter API) and the public keys (JWKS) of the OAuth 2.0 server,
+#   which the app uses to check Bearer tokens. A token for local calls: ./gradlew devToken -Proles=ADMIN
 services:
   postgres:
     image: postgres:17-alpine

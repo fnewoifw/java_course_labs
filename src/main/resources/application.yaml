@@ -13,6 +13,23 @@ spring:
       ddl-auto: validate
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+  security:
+    oauth2:
+      # API: Bearer tokens (JWT). Signature keys come from the JWKS of the OAuth 2.0 server.
+      # Locally that is the WireMock stub from docker-compose.yml (wiremock/mappings/jwks.json).
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWKS_URI:http://localhost:8089/.well-known/jwks.json}
+          issuer-uri: ${JWT_ISSUER:https://auth.cosmo-cats.market}
+          audiences: cosmo-cats-marketplace
+      # Browser: login with GitHub. Create an OAuth app on GitHub with the callback
+      # http://localhost:8080/login/oauth2/code/github and pass its id and secret in the env variables.
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID:not-set}
+            client-secret: ${GITHUB_CLIENT_SECRET:not-set}
+            scope: read:user
 
 cosmo:
   exchange-rates:
@@ -21,3 +38,6 @@ cosmo:
     base-url: ${EXCHANGE_RATES_URL:http://localhost:8089/v1}
     connect-timeout: 2s
     read-timeout: 3s
+  security:
+    # GitHub logins that get the ADMIN role after GitHub login, comma separated. Everyone else is USER.
+    admin-logins: ${ADMIN_GITHUB_LOGINS:}
