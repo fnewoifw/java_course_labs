@@ -33,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -41,6 +42,7 @@ import space.cosmocats.marketplace.catalog.application.pricing.PriceQuote;
 import space.cosmocats.marketplace.catalog.application.pricing.PriceQuoteService;
 import space.cosmocats.marketplace.catalog.domain.Product;
 import space.cosmocats.marketplace.catalog.domain.ProductDraft;
+import space.cosmocats.marketplace.shared.config.SecurityConfig;
 import space.cosmocats.marketplace.shared.domain.BusinessRule;
 import space.cosmocats.marketplace.shared.domain.BusinessRuleViolationException;
 import space.cosmocats.marketplace.shared.domain.Money;
@@ -50,7 +52,8 @@ import space.cosmocats.marketplace.shared.paging.Page;
 import space.cosmocats.marketplace.shared.paging.PageSpec;
 
 @WebMvcTest(ProductController.class)
-@Import(ProductMapperImpl.class)
+@Import({ProductMapperImpl.class, SecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class ProductControllerTest {
 
     private static final String PRODUCTS = "/api/products";

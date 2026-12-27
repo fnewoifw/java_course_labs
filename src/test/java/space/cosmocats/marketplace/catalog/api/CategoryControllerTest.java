@@ -24,15 +24,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import space.cosmocats.marketplace.catalog.application.CategoryService;
 import space.cosmocats.marketplace.catalog.domain.Category;
 import space.cosmocats.marketplace.catalog.domain.CategoryDraft;
+import space.cosmocats.marketplace.shared.config.SecurityConfig;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
 
 @WebMvcTest(CategoryController.class)
-@Import(CategoryMapperImpl.class)
+@Import({CategoryMapperImpl.class, SecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class CategoryControllerTest {
 
     private static final String CATEGORIES = "/api/categories";

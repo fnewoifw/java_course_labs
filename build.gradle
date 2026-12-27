@@ -82,3 +82,13 @@ tasks.withType(JavaCompile).configureEach {
 tasks.withType(Test).configureEach {
     jvmArgs += "-javaagent:${configurations.mockitoAgent.asPath}"
 }
+
+// Prints a signed JWT for local calls to the API (the key is the dev key that WireMock publishes as JWKS):
+//   ./gradlew devToken -Proles=ADMIN
+tasks.register('devToken', JavaExec) {
+    group = 'application'
+    description = 'Prints a dev access token signed with the key from src/test/resources/jwt'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'space.cosmocats.marketplace.support.DevTokenPrinter'
+    args = [project.findProperty('roles') ?: 'USER', project.findProperty('subject') ?: 'dev-cat']
+}

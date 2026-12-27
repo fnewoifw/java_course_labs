@@ -15,13 +15,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import space.cosmocats.marketplace.ordering.application.report.PopularProduct;
 import space.cosmocats.marketplace.ordering.application.report.SalesReportService;
+import space.cosmocats.marketplace.shared.config.SecurityConfig;
 
 @WebMvcTest(ReportController.class)
-@Import(OrderMapperImpl.class)
+@Import({OrderMapperImpl.class, SecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class ReportControllerTest {
 
     private static final String REPORT = "/api/reports/popular-products";
