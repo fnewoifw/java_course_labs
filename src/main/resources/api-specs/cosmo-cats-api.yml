@@ -11,14 +11,33 @@ info:
     |--------|-----------------------------------------------------|--------------------------------------------------------------|---------------|
     | 400    | `validation`                                        | a body field or a parameter is invalid                       | `errors`      |
     | 400    | `malformed-request`                                 | the body is missing or is not valid JSON                     |               |
+    | 401    | `unauthorized`                                      | no Bearer token, or it is expired, badly signed or not for us |             |
+    | 403    | `forbidden`                                         | the token is fine, but its role may not do this              |               |
     | 404    | `not-found`                                         | no product, category or order with this id                   |               |
     | 409    | `conflict`                                          | a unique name is taken, or the resource is still in use      |               |
     | 422    | `business-rule`                                     | the request is well-formed but breaks a business rule        | `rule`        |
     | 502    | `external-service`                                  | the exchange-rate provider is down, too slow or misbehaves   | `service`     |
     | 500    | `internal-error`                                    | unexpected error; no internal details are exposed            |               |
-  version: 0.3.0
+
+    ## Security
+
+    Every `/api/**` call needs an access token from the OAuth 2.0 server: `Authorization: Bearer <JWT>`.
+    The token is checked against the server's public keys (JWKS), its issuer `https://auth.cosmo-cats.market`
+    and its audience `cosmo-cats-marketplace`. Roles come from the `roles` claim:
+
+    | role    | may do                                                                                  |
+    |---------|-----------------------------------------------------------------------------------------|
+    | `USER`  | read products, prices and categories, place orders, read an order by its number          |
+    | `ADMIN` | everything a USER may, plus change products and categories, list all orders, change order status, delete orders, read reports |
+
+    Locally the JWKS comes from the WireMock stub (`docker compose up -d`) and a token can be made with
+    `./gradlew devToken -Proles=ADMIN`. With the `no-auth` profile no token is needed.
+    In the browser the app is entered through GitHub login (`/oauth2/authorization/github`), `/me` shows who is logged in.
+  version: 0.4.0
 servers:
   - url: http://localhost:8080
+security:
+  - bearerAuth: []
 tags:
   - name: Products
   - name: Pricing
@@ -57,6 +76,10 @@ paths:
                 $ref: '#/components/schemas/ProductPage'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -89,6 +112,10 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/products/{id}:
@@ -109,6 +136,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     put:
@@ -137,6 +168,10 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -153,6 +188,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/products/{id}/price:
@@ -190,6 +229,10 @@ paths:
           $ref: '#/components/responses/BusinessRuleViolated'
         '502':
           $ref: '#/components/responses/ExternalServiceUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/categories:
@@ -206,6 +249,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CategoryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -235,6 +282,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/categories/{id}:
@@ -255,6 +306,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     put:
@@ -281,6 +336,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -297,6 +356,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/orders:
@@ -316,6 +379,10 @@ paths:
                 $ref: '#/components/schemas/OrderPage'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -349,6 +416,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/orders/{number}:
@@ -367,6 +438,10 @@ paths:
                 $ref: '#/components/schemas/OrderResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -381,6 +456,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/orders/{number}/status:
@@ -412,6 +491,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/BusinessRuleViolated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/reports/popular-products:
@@ -447,9 +530,19 @@ paths:
                   $ref: '#/components/schemas/PopularProduct'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from the OAuth 2.0 server, roles in the `roles` claim (USER, ADMIN).
   parameters:
     ProductId:
       name: id
@@ -966,6 +1059,35 @@ components:
             detail: A service we depend on did not answer properly. Please try again later.
             instance: /api/products/a3e1c7d2-4b5f-4e8a-9c0d-1e2f3a4b5c01/price
             service: exchange-rates
+    Unauthorized:
+      description: No access token, or the token is expired, badly signed or issued for another service.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://cosmo-cats.market/errors/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: A Bearer access token is required.
+            instance: /api/products
+    Forbidden:
+      description: The token is valid, but its role is not allowed to do this.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://cosmo-cats.market/errors/forbidden
+            title: Forbidden
+            status: 403
+            detail: You are not allowed to do this.
+            instance: /api/products
     InternalError:
       description: Unexpected server error.
       content:
