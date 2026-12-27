@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import space.cosmocats.marketplace.catalog.domain.Product;
@@ -22,6 +23,7 @@ import space.cosmocats.marketplace.ordering.domain.OrderStatus;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
 import space.cosmocats.marketplace.shared.paging.Page;
 import space.cosmocats.marketplace.shared.paging.PageSpec;
+import space.cosmocats.marketplace.shared.security.Access;
 
 /**
  * Order use cases. Placing an order takes items out of stock and saves the order in one transaction:
@@ -31,6 +33,7 @@ import space.cosmocats.marketplace.shared.paging.PageSpec;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@PreAuthorize(Access.USER)
 public class OrderService {
 
     static final String RESOURCE = "Order";
@@ -43,6 +46,8 @@ public class OrderService {
     public record Item(UUID productId, int quantity) {
     }
 
+    /** Orders of all customers, so only for ADMIN. */
+    @PreAuthorize(Access.ADMIN)
     public Page<Order> list(PageSpec spec) {
         return orders.findPage(spec);
     }
@@ -69,6 +74,7 @@ public class OrderService {
 
     /** Cancelling puts the reserved items back into stock. */
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public Order changeStatus(String number, OrderStatus status) {
         Order order = get(number);
         order.moveTo(status);
@@ -83,6 +89,7 @@ public class OrderService {
 
     /** Only finished orders (delivered or cancelled) can be removed, so stock and history stay consistent. */
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public void delete(String number) {
         Order order = get(number);
         ORDER_DELETABLE.require(order.getStatus().isFinal(),

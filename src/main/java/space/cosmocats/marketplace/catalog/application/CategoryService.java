@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import space.cosmocats.marketplace.catalog.domain.Category;
@@ -14,11 +15,13 @@ import space.cosmocats.marketplace.catalog.domain.CategoryDraft;
 import space.cosmocats.marketplace.catalog.domain.CategoryRepository;
 import space.cosmocats.marketplace.shared.domain.ResourceConflictException;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
+import space.cosmocats.marketplace.shared.security.Access;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@PreAuthorize(Access.USER)
 public class CategoryService {
 
     static final String RESOURCE = "Category";
@@ -34,6 +37,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public Category create(CategoryDraft draft) {
         Category category = toCategory(categories.nextId(), draft);
         categories.save(category);
@@ -42,6 +46,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public Category replace(UUID id, CategoryDraft draft) {
         if (!categories.existsById(id)) {
             throw new ResourceNotFoundException(RESOURCE, id);
@@ -54,6 +59,7 @@ public class CategoryService {
 
     /** A category that still has products or subcategories is kept, so nothing is left without a category. */
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public void delete(UUID id) {
         if (!categories.existsById(id)) {
             throw new ResourceNotFoundException(RESOURCE, id);

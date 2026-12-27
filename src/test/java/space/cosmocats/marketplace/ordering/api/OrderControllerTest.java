@@ -27,12 +27,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import space.cosmocats.marketplace.ordering.application.OrderService;
 import space.cosmocats.marketplace.ordering.domain.Order;
 import space.cosmocats.marketplace.ordering.domain.OrderLine;
 import space.cosmocats.marketplace.ordering.domain.OrderStatus;
+import space.cosmocats.marketplace.shared.config.SecurityConfig;
 import space.cosmocats.marketplace.shared.domain.BusinessRule;
 import space.cosmocats.marketplace.shared.domain.BusinessRuleViolationException;
 import space.cosmocats.marketplace.shared.domain.Money;
@@ -41,7 +43,8 @@ import space.cosmocats.marketplace.shared.paging.Page;
 import space.cosmocats.marketplace.shared.paging.PageSpec;
 
 @WebMvcTest(OrderController.class)
-@Import(OrderMapperImpl.class)
+@Import({OrderMapperImpl.class, SecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class OrderControllerTest {
 
     private static final String ORDERS = "/api/orders";

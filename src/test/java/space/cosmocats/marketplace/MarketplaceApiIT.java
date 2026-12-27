@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import space.cosmocats.marketplace.support.PostgresContainerConfig;
@@ -25,6 +26,7 @@ import space.cosmocats.marketplace.support.PostgresContainerConfig;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfig.class)
+@WithMockUser(roles = "ADMIN")
 class MarketplaceApiIT {
 
     private static final String TOYS = "6f1c2b8e-0d1a-4c4e-9a43-1f7f3f5b2a01";
