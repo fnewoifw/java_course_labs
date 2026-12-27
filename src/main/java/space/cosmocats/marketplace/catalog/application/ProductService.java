@@ -5,6 +5,7 @@ import static space.cosmocats.marketplace.shared.domain.BusinessRule.PRODUCT_CAT
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import space.cosmocats.marketplace.catalog.domain.CategoryRepository;
@@ -15,6 +16,7 @@ import space.cosmocats.marketplace.shared.domain.ResourceConflictException;
 import space.cosmocats.marketplace.shared.domain.ResourceNotFoundException;
 import space.cosmocats.marketplace.shared.paging.Page;
 import space.cosmocats.marketplace.shared.paging.PageSpec;
+import space.cosmocats.marketplace.shared.security.Access;
 
 /**
  * Product use cases. Knows nothing about HTTP: takes domain objects in, returns domain objects out.
@@ -24,6 +26,7 @@ import space.cosmocats.marketplace.shared.paging.PageSpec;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@PreAuthorize(Access.USER)
 public class ProductService {
 
     static final String RESOURCE = "Product";
@@ -43,6 +46,7 @@ public class ProductService {
     }
 
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public Product create(ProductDraft draft) {
         Product product = Product.from(products.nextId(), draft);
         checkCategoryAndName(product, null);
@@ -53,6 +57,7 @@ public class ProductService {
 
     /** Full replacement. Unknown ids are rejected instead of silently creating a product. */
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public Product replace(UUID id, ProductDraft draft) {
         if (!products.existsById(id)) {
             throw notFound(id);
@@ -65,6 +70,7 @@ public class ProductService {
     }
 
     @Transactional
+    @PreAuthorize(Access.ADMIN)
     public void delete(UUID id) {
         if (!products.deleteById(id)) {
             throw notFound(id);

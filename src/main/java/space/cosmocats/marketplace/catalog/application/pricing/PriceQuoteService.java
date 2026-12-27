@@ -9,16 +9,19 @@ import java.util.Currency;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import space.cosmocats.marketplace.catalog.application.ProductService;
 import space.cosmocats.marketplace.catalog.domain.Product;
 import space.cosmocats.marketplace.shared.domain.BusinessRuleViolationException;
 import space.cosmocats.marketplace.shared.domain.Money;
+import space.cosmocats.marketplace.shared.security.Access;
 
 /** Shows a product's price in the currency the buyer asks for. Separate from CRUD: it has its own dependency. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@PreAuthorize(Access.USER)
 public class PriceQuoteService {
 
     private final ProductService productService;

@@ -5,13 +5,16 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import space.cosmocats.marketplace.shared.security.Access;
 
-/** Reports for the Intergalactic Committee. */
+/** Reports for the Intergalactic Committee, so only for ADMIN. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@PreAuthorize(Access.ADMIN)
 public class SalesReportService {
 
     static final int DEFAULT_DAYS = 30;
